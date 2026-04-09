@@ -334,7 +334,7 @@
     <div class="card" id="resultCard" style="display: block;">
         <div class="result-header">
             <div class="summary" id="resultSummary">等待查询...</div>
-            <button class="btn export-btn" id="exportBtn" disabled>📎 导出为CSV</button>
+            <button class="btn export-btn" id="exportBtn" disabled>📎 导出为Excel</button>
         </div>
         <div id="resultContent">
             <div class="empty-state">请填写上方条件并点击“提交查询”</div>
@@ -463,34 +463,64 @@
         }
         html += `</tbody></table>`;
         if (isTruncated) {
-            html += `<div style="padding: 0.7rem 1rem; background: #f9fafb; font-size:0.8rem; border-top:1px solid #e2e8f0;">⚠️ 结果超过100条，表格仅展示前100条。导出CSV将包含全部 ${data.length} 条记录。</div>`;
+            html += `<div style="padding: 0.7rem 1rem; background: #f9fafb; font-size:0.8rem; border-top:1px solid #e2e8f0;">⚠️ 结果超过100条，表格仅展示前100条。导出Excel将包含全部 ${data.length} 条记录。</div>`;
         }
         html += `</div>`;
         return html;
     }
 
-    // 导出CSV (包含全部过滤后数据)
-    function exportToCSV(data, filename = "transaction_results.csv") {
+    function escapeExcelCell(value) {
+        if (value === null || value === undefined) return "";
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\"/g, "&quot;");
+    }
+
+    // 导出Excel (HTML工作表格式，Excel可直接打开)
+    function exportToExcel(data, filename = "transaction_results.xls") {
         if (!data || data.length === 0) {
             alert("没有数据可导出，请先执行查询并获得结果。");
             return;
         }
         const columns = ["transactionDate", "amount", "accountNumber", "bicCode", "soiCode", "vostraAccount"];
         const headers = ["交易日期", "金额(USD)", "账户号码", "BIC码", "SOI标识", "Vostra账户"];
-        const csvRows = [];
-        csvRows.push(headers.join(","));
+        let tableRows = `<tr>${headers.map(header => `<th>${escapeExcelCell(header)}</th>`).join("")}</tr>`;
         for (const row of data) {
             const values = columns.map(col => {
-                let val = row[col];
-                if (col === "amount") val = val.toFixed(2);
-                if (typeof val === "string" && (val.includes(",") || val.includes("\""))) {
-                    val = `"${val.replace(/"/g, '""')}"`;
-                }
-                return val;
-            });
-            csvRows.push(values.join(","));
+                const rawValue = col === "amount" ? row[col].toFixed(2) : row[col];
+                return `<td>${escapeExcelCell(rawValue)}</td>`;
+            }).join("");
+            tableRows += `<tr>${values}</tr>`;
         }
-        const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const workbookHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+    <meta charset="UTF-8">
+    <!--[if gte mso 9]><xml>
+    <x:ExcelWorkbook>
+        <x:ExcelWorksheets>
+            <x:ExcelWorksheet>
+                <x:Name>交易结果</x:Name>
+                <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+            </x:ExcelWorksheet>
+        </x:ExcelWorksheets>
+    </x:ExcelWorkbook>
+    </xml><![endif]-->
+    <style>
+        table { border-collapse: collapse; }
+        th, td { border: 1px solid #d1d5db; padding: 8px 12px; }
+        th { background: #f1f5f9; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <table>${tableRows}</table>
+</body>
+</html>`;
+        const blob = new Blob(["\uFEFF" + workbookHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.href = url;
@@ -631,7 +661,8 @@
                 alert("没有可导出的数据，请先执行查询。");
                 return;
             }
-            exportToCSV(lastResultData, `transactions_${new Date().toISOString().slice(0,19)}.csv`);
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+            exportToExcel(lastResultData, `transactions_${timestamp}.xls`);
         });
 
         // 初始加载默认查询 (让用户首次打开就看到结果，符合预期)
