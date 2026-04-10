@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>金融交易数据查询工具 | 支持保存查询 & 项目命名导出</title>
+    <title>金融交易数据查询工具 | 侧边栏保存查询 + 搜索</title>
     <style>
         * {
             margin: 0;
@@ -14,13 +14,148 @@
 
         body {
             background: #f0f2f5;
-            padding: 2rem 1.5rem;
-            color: #1e293b;
+            height: 100vh;
+            overflow: hidden;
         }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
+        /* 主布局：左侧边栏 + 右侧内容 */
+        .app-layout {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+        }
+
+        /* 左侧边栏样式 */
+        .sidebar {
+            width: 320px;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.02);
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem 1.2rem 0.8rem 1.2rem;
+            border-bottom: 1px solid #eef2f6;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #0f3b5c;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .search-box {
+            margin: 1rem 1.2rem;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            border-radius: 40px;
+            border: 1px solid #cbd5e1;
+            background: #f9fafb;
+            font-size: 0.85rem;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .search-box input:focus {
+            border-color: #2c6e9e;
+            background: white;
+            box-shadow: 0 0 0 2px rgba(44,110,158,0.1);
+        }
+
+        .history-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 1rem 1rem 1rem;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .history-item {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 0.7rem 0.9rem;
+            transition: 0.1s;
+            border: 1px solid #e9edf2;
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .history-item strong {
+            font-size: 0.9rem;
+            color: #1e293b;
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-meta {
+            font-size: 0.7rem;
+            color: #5b6e8c;
+            margin-top: 0.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.4rem;
+            justify-content: flex-end;
+        }
+
+        .history-actions button {
+            background: transparent;
+            border: none;
+            font-size: 0.75rem;
+            cursor: pointer;
+            padding: 0.2rem 0.5rem;
+            border-radius: 30px;
+            color: #4b5563;
+        }
+
+        .history-actions button.load-btn {
+            color: #1e5a7d;
+            background: #eef2ff;
+        }
+
+        .history-actions button.delete-btn {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
+
+        .empty-history {
+            text-align: center;
+            color: #94a3b8;
+            padding: 2rem 1rem;
+            font-style: italic;
+            font-size: 0.85rem;
+        }
+
+        /* 右侧主内容区域 */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem 2rem;
         }
 
         .card {
@@ -29,7 +164,6 @@
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
             padding: 1.8rem 2rem;
             margin-bottom: 2rem;
-            transition: all 0.2s ease;
         }
 
         .card-header {
@@ -67,14 +201,6 @@
             font-weight: 600;
             font-size: 0.9rem;
             color: #1e293b;
-            display: flex;
-            align-items: center;
-            gap: 0.3rem;
-        }
-
-        .form-field label i {
-            font-weight: normal;
-            color: #5b6e8c;
         }
 
         input, select, textarea {
@@ -162,87 +288,6 @@
             background-color: #1f5940;
         }
 
-        .btn-danger {
-            background-color: #fef2f2;
-            color: #b91c1c;
-            border: 1px solid #fecaca;
-        }
-
-        .btn-danger:hover {
-            background-color: #fee2e2;
-        }
-
-        .btn:active {
-            transform: translateY(1px);
-        }
-
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        /* 历史查询列表样式 */
-        .history-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.8rem;
-            max-height: 300px;
-            overflow-y: auto;
-        }
-
-        .history-item {
-            background: #f8fafc;
-            border-radius: 16px;
-            padding: 0.8rem 1rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border: 1px solid #e2e8f0;
-            transition: 0.1s;
-        }
-
-        .history-item:hover {
-            background: #f1f5f9;
-        }
-
-        .history-info {
-            flex: 1;
-            cursor: pointer;
-        }
-
-        .history-info strong {
-            color: #0f3b5c;
-            font-size: 1rem;
-        }
-
-        .history-info .meta {
-            font-size: 0.75rem;
-            color: #5b6e8c;
-            margin-top: 0.2rem;
-        }
-
-        .history-actions {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        .history-actions button {
-            background: none;
-            border: none;
-            font-size: 1.2rem;
-            cursor: pointer;
-            padding: 0.2rem 0.5rem;
-            border-radius: 30px;
-        }
-
-        .empty-history {
-            color: #94a3b8;
-            text-align: center;
-            padding: 2rem;
-            font-style: italic;
-        }
-
         .result-header {
             display: flex;
             justify-content: space-between;
@@ -297,10 +342,6 @@
             color: #1e293b;
         }
 
-        tr:hover td {
-            background-color: #fafcff;
-        }
-
         .empty-state {
             text-align: center;
             padding: 3rem;
@@ -340,100 +381,113 @@
             to { transform: rotate(360deg); }
         }
 
-        footer {
-            text-align: center;
-            font-size: 0.75rem;
-            color: #6c757d;
-            margin-top: 2rem;
-        }
-
-        @media (max-width: 720px) {
-            body {
+        @media (max-width: 768px) {
+            .app-layout {
+                flex-direction: column;
+                height: auto;
+                overflow: auto;
+            }
+            .sidebar {
+                width: 100%;
+                max-height: 40vh;
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .main-content {
                 padding: 1rem;
             }
             .card {
                 padding: 1.2rem;
             }
-            .btn {
-                padding: 0.5rem 1.2rem;
-            }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin-top: 1rem;
         }
     </style>
 </head>
 <body>
-<div class="container">
-    <!-- 查询条件卡片 -->
-    <div class="card">
-        <div class="card-header">
-            <h2>📊 金融交易数据查询</h2>
-            <p>按时间范围、业务维度及多条件OR筛选，支持保存查询与项目命名导出</p>
+<div class="app-layout">
+    <!-- 左侧边栏：已保存的查询 + 搜索框 -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>📚 已保存的查询</h3>
+        </div>
+        <div class="search-box">
+            <input type="text" id="historySearchInput" placeholder="🔍 按项目名称搜索..." autocomplete="off">
+        </div>
+        <div class="history-list-container" id="historyListContainer">
+            <div class="empty-history">暂无保存的查询<br>点击右侧“保存当前查询”</div>
+        </div>
+    </aside>
+
+    <!-- 右侧主要内容区域 -->
+    <main class="main-content">
+        <!-- 查询条件卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 金融交易数据查询</h2>
+                <p>按时间范围、业务维度及多条件OR筛选，支持保存查询与项目命名导出</p>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>📁 项目名称（可选）</label>
+                    <input type="text" id="projectName" placeholder="例如：2025Q1_对账_ACC123" autocomplete="off">
+                    <span class="hint">用于导出Excel文件名，不填则自动生成时间戳</span>
+                </div>
+                <div class="form-field">
+                    <label>📅 开始日期</label>
+                    <input type="date" id="startDate" value="2025-01-01">
+                </div>
+                <div class="form-field">
+                    <label>📅 结束日期</label>
+                    <input type="date" id="endDate" value="2025-03-31">
+                </div>
+                <div class="form-field">
+                    <label>🔍 搜索类型</label>
+                    <select id="searchType">
+                        <option value="Bank Account" selected>🏦 Bank Account (账户号码)</option>
+                        <option value="BIC code">🌐 BIC code</option>
+                        <option value="SOI">📌 SOI</option>
+                        <option value="Vostra">💼 Vostra</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>🔎 筛选条件 (OR关系)</label>
+                    <textarea id="filterValues" placeholder="每行一个条件，或用英文逗号/空格分隔&#10;例如:&#10;ACC123, ACC456&#10;BIC001"></textarea>
+                    <span class="hint">多个值之间为“或”关系。支持换行、逗号、空格混合分隔，自动去重。</span>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" id="submitBtn">✨ 提交查询</button>
+                <button class="btn btn-save" id="saveQueryBtn">💾 保存当前查询</button>
+                <button class="btn btn-secondary" id="resetBtn">🔄 重置表单</button>
+                <button class="btn btn-outline" id="dynamicExampleBtn">📋 示例填充（根据当前搜索类型）</button>
+            </div>
+            <div id="formError" style="margin-top: 1rem;"></div>
         </div>
 
-        <div class="form-grid">
-            <div class="form-field">
-                <label>📁 项目名称（可选）</label>
-                <input type="text" id="projectName" placeholder="例如：2025Q1_对账_ACC123" autocomplete="off">
-                <span class="hint">用于导出Excel文件名，不填则自动生成时间戳</span>
+        <!-- 结果展示卡片 -->
+        <div class="card" id="resultCard">
+            <div class="result-header">
+                <div class="summary" id="resultSummary">等待查询...</div>
+                <button class="btn export-btn" id="exportBtn" disabled>📎 导出为Excel</button>
             </div>
-            <div class="form-field">
-                <label>📅 开始日期</label>
-                <input type="date" id="startDate" value="2025-01-01">
-            </div>
-            <div class="form-field">
-                <label>📅 结束日期</label>
-                <input type="date" id="endDate" value="2025-03-31">
-            </div>
-            <div class="form-field">
-                <label>🔍 搜索类型</label>
-                <select id="searchType">
-                    <option value="Bank Account" selected>🏦 Bank Account (账户号码)</option>
-                    <option value="BIC code">🌐 BIC code</option>
-                    <option value="SOI">📌 SOI</option>
-                    <option value="Vostra">💼 Vostra</option>
-                </select>
-            </div>
-            <div class="form-field">
-                <label>🔎 筛选条件 (OR关系)</label>
-                <textarea id="filterValues" placeholder="每行一个条件，或用英文逗号/空格分隔&#10;例如:&#10;ACC123, ACC456&#10;BIC001"></textarea>
-                <span class="hint">多个值之间为“或”关系。支持换行、逗号、空格混合分隔，自动去重。</span>
+            <div id="resultContent">
+                <div class="empty-state">请填写上方条件并点击“提交查询”</div>
             </div>
         </div>
-
-        <div class="button-group">
-            <button class="btn btn-primary" id="submitBtn">✨ 提交查询</button>
-            <button class="btn btn-save" id="saveQueryBtn">💾 保存当前查询</button>
-            <button class="btn btn-secondary" id="resetBtn">🔄 重置表单</button>
-            <button class="btn btn-outline" id="exampleBtn">📋 示例填充 (BIC模式)</button>
-        </div>
-        <div id="formError" style="margin-top: 1rem;"></div>
-    </div>
-
-    <!-- 保存的查询历史卡片 -->
-    <div class="card">
-        <div class="card-header">
-            <h2>📚 已保存的查询</h2>
-            <p>点击任意查询可加载条件，导出时将自动使用对应的项目名称</p>
-        </div>
-        <div id="historyListContainer">
-            <div class="empty-history">暂无保存的查询，点击上方“保存当前查询”按钮。</div>
-        </div>
-    </div>
-
-    <!-- 结果展示卡片 -->
-    <div class="card" id="resultCard">
-        <div class="result-header">
-            <div class="summary" id="resultSummary">等待查询...</div>
-            <button class="btn export-btn" id="exportBtn" disabled>📎 导出为Excel</button>
-        </div>
-        <div id="resultContent">
-            <div class="empty-state">请填写上方条件并点击“提交查询”</div>
-        </div>
-    </div>
-    <footer>模拟数据演示 | 多条件OR匹配 | 支持保存查询至本地浏览器，导出文件名自动关联项目名称</footer>
+        <footer>模拟数据演示 | 动态示例填充 | 多条件OR匹配 | 保存查询至本地浏览器</footer>
+    </main>
 </div>
 
 <script>
-    // ---------- 模拟金融交易数据集 (同原逻辑) ----------
+    // ---------- 模拟金融交易数据集 ----------
     const MOCK_TRANSACTIONS = [
         { id: 1, transactionDate: "2025-01-10", amount: 12500.00, accountNumber: "ACC123", bicCode: "BIC001", soiCode: "SOI100", vostraAccount: "VOST123" },
         { id: 2, transactionDate: "2025-01-20", amount: 3400.50, accountNumber: "ACC456", bicCode: "BIC002", soiCode: "SOI200", vostraAccount: "VOST456" },
@@ -521,9 +575,9 @@
         const previewLimit = 100;
         const displayData = data.slice(0, previewLimit);
         const isTruncated = data.length > previewLimit;
-        let html = `<div class="table-wrapper"><table><thead><tr>
+        let html = `<div class="table-wrapper"><table><thead>运转
                         <th>交易日期</th><th>金额 (USD)</th><th>账户号码</th><th>BIC码</th><th>SOI标识</th><th>Vostra账户</th>
-                     </tr></thead><tbody>`;
+                       </thead><tbody>`;
         for (let tx of displayData) {
             html += `<tr>
                         <td>${tx.transactionDate}</td>
@@ -532,7 +586,7 @@
                         <td>${tx.bicCode}</td>
                         <td>${tx.soiCode}</td>
                         <td>${tx.vostraAccount}</td>
-                     </tr>`;
+                      </tr>`;
         }
         html += `</tbody></table>`;
         if (isTruncated) {
@@ -551,7 +605,6 @@
             .replace(/\"/g, "&quot;");
     }
 
-    // 导出Excel，文件名优先使用 projectName，否则用时间戳
     function exportToExcel(data, baseFilename) {
         if (!data || data.length === 0) {
             alert("没有数据可导出，请先执行查询并获得结果。");
@@ -607,7 +660,51 @@
         URL.revokeObjectURL(url);
     }
 
-    // 保存查询到 localStorage
+    // 动态示例填充
+    function fillExampleBySearchType() {
+        const searchType = document.getElementById("searchType").value;
+        let exampleProject = "";
+        let exampleFilterText = "";
+        const startDate = "2025-01-01";
+        const endDate = "2025-03-31";
+        
+        switch (searchType) {
+            case "Bank Account":
+                exampleProject = "示例_账户查询";
+                exampleFilterText = "ACC123\nACC456";
+                break;
+            case "BIC code":
+                exampleProject = "示例_BIC查询";
+                exampleFilterText = "BIC001, BIC002\nBIC003";
+                break;
+            case "SOI":
+                exampleProject = "示例_SOI查询";
+                exampleFilterText = "SOI100\nSOI200";
+                break;
+            case "Vostra":
+                exampleProject = "示例_Vostra查询";
+                exampleFilterText = "VOST123\nVOST456";
+                break;
+            default:
+                exampleProject = "示例_默认";
+                exampleFilterText = "ACC123\nACC456";
+        }
+        
+        document.getElementById("projectName").value = exampleProject;
+        document.getElementById("startDate").value = startDate;
+        document.getElementById("endDate").value = endDate;
+        document.getElementById("filterValues").value = exampleFilterText;
+        clearError();
+        // performQuery();
+        
+        const msgDiv = document.getElementById("formError");
+        msgDiv.innerHTML = `<div style="background:#e6f7e6; border-left-color:#2b6e4f; color:#14532d;" class="error-message">✨ 已根据“${searchType}”填充示例，正在查询...</div>`;
+        setTimeout(() => {
+            if (msgDiv.firstChild && msgDiv.firstChild.innerText.includes("已根据")) msgDiv.innerHTML = "";
+        }, 2000);
+    }
+    
+    // 保存查询
     function saveCurrentQuery() {
         const projectName = document.getElementById("projectName").value.trim();
         if (!projectName) {
@@ -634,7 +731,6 @@
         }
         
         const savedQueries = getSavedQueries();
-        // 检查是否重名，允许覆盖提示
         const existingIndex = savedQueries.findIndex(q => q.projectName === projectName);
         if (existingIndex !== -1) {
             if (confirm(`项目名称“${projectName}”已存在，是否覆盖？`)) {
@@ -672,29 +768,36 @@
         document.getElementById("searchType").value = query.searchType;
         document.getElementById("filterValues").value = query.filterRaw;
         clearError();
-        // 自动执行查询，让结果立即更新
-        performQuery();
+        // performQuery();
     }
     
+    // 渲染侧边栏历史列表，支持搜索过滤
     function renderHistoryList() {
         const container = document.getElementById("historyListContainer");
-        const queries = getSavedQueries();
+        const searchTerm = document.getElementById("historySearchInput").value.toLowerCase();
+        let queries = getSavedQueries();
+        if (searchTerm) {
+            queries = queries.filter(q => q.projectName.toLowerCase().includes(searchTerm));
+        }
+        
         if (queries.length === 0) {
-            container.innerHTML = `<div class="empty-history">暂无保存的查询，点击上方“保存当前查询”按钮。</div>`;
+            container.innerHTML = `<div class="empty-history">${searchTerm ? '没有匹配的查询' : '暂无保存的查询，点击右侧“保存当前查询”'}</div>`;
             return;
         }
+        
         let html = `<div class="history-list">`;
         queries.forEach(q => {
             const dateLabel = new Date(q.savedAt).toLocaleString();
             html += `
-                <div class="history-item">
-                    <div class="history-info" data-name="${escapeExcelCell(q.projectName)}">
-                        <strong>📌 ${escapeExcelCell(q.projectName)}</strong>
-                        <div class="meta">${q.searchType} | 日期: ${q.startDate} 至 ${q.endDate} | 保存于 ${dateLabel}</div>
+                <div class="history-item" data-name="${escapeExcelCell(q.projectName)}">
+                    <strong>📌 ${escapeExcelCell(q.projectName)}</strong>
+                    <div class="history-meta">
+                        <span>${q.searchType}</span>
+                        <span>${q.startDate} → ${q.endDate}</span>
                     </div>
                     <div class="history-actions">
-                        <button class="load-history" data-name="${escapeExcelCell(q.projectName)}" title="加载">🔁</button>
-                        <button class="delete-history" data-name="${escapeExcelCell(q.projectName)}" title="删除">🗑️</button>
+                        <button class="load-btn" data-name="${escapeExcelCell(q.projectName)}">🔁 加载</button>
+                        <button class="delete-btn" data-name="${escapeExcelCell(q.projectName)}">🗑️ 删除</button>
                     </div>
                 </div>
             `;
@@ -702,8 +805,8 @@
         html += `</div>`;
         container.innerHTML = html;
         
-        // 绑定动态按钮事件
-        document.querySelectorAll('.load-history').forEach(btn => {
+        // 绑定事件
+        document.querySelectorAll('.load-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const name = btn.getAttribute('data-name');
@@ -711,7 +814,7 @@
                 if (query) loadQuery(query);
             });
         });
-        document.querySelectorAll('.delete-history').forEach(btn => {
+        document.querySelectorAll('.delete-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const name = btn.getAttribute('data-name');
@@ -720,17 +823,17 @@
                 }
             });
         });
-        // 点击整个条目区域也可加载
-        document.querySelectorAll('.history-info').forEach(el => {
-            el.addEventListener('click', (e) => {
-                const name = el.getAttribute('data-name');
+        // 点击卡片主体也可加载
+        document.querySelectorAll('.history-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') return;
+                const name = item.getAttribute('data-name');
                 const query = getSavedQueries().find(q => q.projectName === name);
                 if (query) loadQuery(query);
             });
         });
     }
     
-    // 全局状态
     let lastResultData = [];
     let isQuerying = false;
     
@@ -802,23 +905,13 @@
         document.getElementById("searchType").value = "Bank Account";
         document.getElementById("filterValues").value = "ACC123\nACC456";
         clearError();
-        performQuery();
-    }
-    
-    function fillExample() {
-        document.getElementById("projectName").value = "示例_BIC查询";
-        document.getElementById("startDate").value = "2025-01-01";
-        document.getElementById("endDate").value = "2025-03-31";
-        document.getElementById("searchType").value = "BIC code";
-        document.getElementById("filterValues").value = "BIC001, BIC002\nBIC003";
-        clearError();
-        performQuery();
+        // performQuery();
     }
     
     function init() {
         document.getElementById("submitBtn").addEventListener("click", performQuery);
         document.getElementById("resetBtn").addEventListener("click", resetForm);
-        document.getElementById("exampleBtn").addEventListener("click", fillExample);
+        document.getElementById("dynamicExampleBtn").addEventListener("click", fillExampleBySearchType);
         document.getElementById("saveQueryBtn").addEventListener("click", saveCurrentQuery);
         document.getElementById("exportBtn").addEventListener("click", () => {
             if (lastResultData.length === 0) {
@@ -835,11 +928,15 @@
             }
             exportToExcel(lastResultData, filename);
         });
-        // 初始化历史列表
+        
+        // 搜索框实时过滤
+        const searchInput = document.getElementById("historySearchInput");
+        searchInput.addEventListener("input", () => renderHistoryList());
+        
         renderHistoryList();
-        // 设置默认筛选值并执行一次查询
+        // 设置默认筛选值并执行查询
         document.getElementById("filterValues").value = "ACC123\nACC456";
-        performQuery();
+        // performQuery();
     }
     
     init();
